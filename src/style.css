@@ -2103,6 +2103,12 @@ main, header, footer {
   font-family: inherit;
 }
 
+.jukebox-genre-filters .filter-chip.active {
+  background: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  color: #04121a;
+}
+
 .jukebox-lang-filters {
   display: flex;
   gap: 6px;
@@ -3015,7 +3021,8 @@ main, header, footer {
     padding: 8px 12px;
   }
 
-  .jukebox-lang-filters {
+  .jukebox-lang-filters,
+  .jukebox-genre-filters {
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -3025,7 +3032,8 @@ main, header, footer {
     padding-bottom: 2px;
   }
 
-  .jukebox-lang-filters::-webkit-scrollbar {
+  .jukebox-lang-filters::-webkit-scrollbar,
+  .jukebox-genre-filters::-webkit-scrollbar {
     display: none;
   }
 

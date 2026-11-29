@@ -7,6 +7,27 @@ let currentTracks = [...TRACKS];
 let activeTrackIndex = 0;
 let activeLangFilter = "ALL";
 let searchQuery = "";
+let activeGenreFilter = "ALL";
+
+const GENRES = [
+  { id: "trap", label: "Trap", re: /\b(trap|drill|memphis)\b/ },
+  { id: "rap", label: "Rap", re: /\b(rap|hip-?hop)\b/ },
+  { id: "dance-pop", label: "Dance-Pop", re: /dance[- ]?pop/ },
+  { id: "electro-pop", label: "Electro-Pop", re: /electro[- ]?pop/ },
+  { id: "house", label: "House / Bass", re: /house|techno|garage|\bbass\b/ },
+  { id: "edm", label: "EDM", re: /\bedm\b|festival|eurodance|trance|dubstep|rave/ },
+  { id: "afro", label: "Afro", re: /afro|amapiano/ },
+  { id: "latin", label: "Latin", re: /reggaeton|latin|brazilian|baile|dembow|cumbia|spanish/ },
+  { id: "club", label: "Club", re: /\bclub|nightclub/ },
+];
+
+function getTrackGenres(track) {
+  if (track._genres) return track._genres;
+  const tags = (track.displayTags || "").trim();
+  const src = (tags || (track.stylePrompt || "").slice(0, 160)).toLowerCase();
+  track._genres = GENRES.filter((g) => g.re.test(src)).map((g) => g.id);
+  return track._genres;
+}
 
 function formatSeconds(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -205,6 +226,7 @@ function getFilteredTracks() {
       const matchesLang =
         activeLangFilter === "ALL" || track.language === activeLangFilter;
       if (!matchesLang) return false;
+      if (activeGenreFilter !== "ALL" && !getTrackGenres(track).includes(activeGenreFilter)) return false;
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
       return (
@@ -349,6 +371,20 @@ function updateJukeboxInspector(track, isPlaying) {
 /* ========================================================
    DYNAMIC TRACK SYNC & DOM COUNTERS
    ======================================================== */
+function renderGenreChips() {
+  const wrap = document.getElementById("jukebox-genre-filters");
+  if (!wrap) return;
+  const counts = {};
+  currentTracks.forEach((tr) => getTrackGenres(tr).forEach((g) => (counts[g] = (counts[g] || 0) + 1)));
+  const chip = (id, label) =>
+    `<button type="button" class="filter-chip${activeGenreFilter === id ? " active" : ""}" data-genre-filter="${id}">${label}</button>`;
+  wrap.innerHTML =
+    chip("ALL", `${t("all")} (${currentTracks.length})`) +
+    GENRES.filter((g) => counts[g.id])
+      .map((g) => chip(g.id, `${g.label} (${counts[g.id]})`))
+      .join("");
+}
+
 function updateTrackCountsInDOM() {
   const total = currentTracks.length;
   document.querySelectorAll(".dyn-song-count").forEach((el) => {
@@ -372,6 +408,8 @@ function updateTrackCountsInDOM() {
   if (btnEs) btnEs.textContent = `ES 🇪🇸 (${esCount})`;
   const btnEn = document.querySelector('[data-lang-filter="EN"]');
   if (btnEn) btnEn.textContent = `EN 🇬🇧 (${enCount})`;
+
+  renderGenreChips();
 
   const searchInput = document.getElementById("jukebox-search");
   if (searchInput) {
@@ -488,6 +526,17 @@ function setupJukeboxAndStudioControls() {
       renderJukeboxPlaylist();
     });
   });
+
+  const genreWrap = document.getElementById("jukebox-genre-filters");
+  if (genreWrap) {
+    genreWrap.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-genre-filter]");
+      if (!btn) return;
+      activeGenreFilter = btn.getAttribute("data-genre-filter") || "ALL";
+      renderGenreChips();
+      renderJukeboxPlaylist();
+    });
+  }
 
   tabBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
